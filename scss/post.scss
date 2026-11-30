@@ -1688,3 +1688,15 @@ body#page-filter-embedquestion-showquestion .que {
     color: var(--bs-body-color);
   }
 }
+
+// APOA: Social course format page made to match a blog-type forum's page. The theme layout
+// (layout/page.php) adds the forum description and the forum action bar above the list, so hide the
+// format's own intro box, subscribe link and the list's add button (the action bar button opens the
+// same #collapseAddForm).
+#page-course-view-social {
+  #intro.generalbox,
+  .subscribelink,
+  [id^="discussion-list-"] > .py-3 {
+    display: none;
+  }
+}

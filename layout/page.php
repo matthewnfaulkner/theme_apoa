@@ -142,7 +142,42 @@ if ($COURSE->format == 'apoapage') {
 
 
 
-$buildregionmainsettings = !$PAGE->include_region_main_settings_in_header_actions() && !$PAGE->has_secondary_navigation();
+// Social course format: block areas above and below the forum on the course page.
+// Uses the 'content' and 'posttilecontent' regions, the same ones the tiles format uses above/below its tiles.
+$socialpreblocks = '';
+$socialpostblocks = '';
+if ($COURSE->format == 'social' && strpos($PAGE->pagetype, 'course-view-') === 0) {
+    $socialpreblocks = $OUTPUT->addblockbutton('content') . $OUTPUT->custom_block_region('content');
+    $socialpostblocks = $OUTPUT->addblockbutton('posttilecontent') . $OUTPUT->custom_block_region('posttilecontent');
+
+    // Make the top of the page match a blog-type forum's own page (mod/forum/view.php): the forum
+    // description, then the forum action bar (search, add discussion topic button, subscribe toggle).
+    // The format's own intro box, subscribe link and add button are hidden in scss/post.scss
+    // (#page-course-view-social).
+    require_once($CFG->dirroot . '/mod/forum/lib.php');
+    $socialforum = forum_get_course_forum($COURSE->id, 'social');
+    $socialcm = $socialforum ? get_coursemodule_from_instance('forum', $socialforum->id, $COURSE->id) : false;
+    if ($socialcm) {
+        $socialmodcontext = context_module::instance($socialcm->id);
+        $socialforumentity = mod_forum\local\container::get_entity_factory()
+            ->get_forum_from_stdclass($socialforum, $socialmodcontext, $socialcm, $COURSE);
+        $socialintro = '';
+        if (trim($socialforum->intro) !== '') {
+            $socialintro = format_module_intro('forum', $socialforum, $socialcm->id);
+            if ($PAGE->user_is_editing() && has_capability('moodle/course:update', $socialmodcontext)) {
+                $socialintro .= html_writer::link(
+                    new moodle_url('/course/modedit.php', ['update' => $socialcm->id, 'sesskey' => sesskey()]),
+                    $OUTPUT->pix_icon('t/edit', get_string('edit'))
+                );
+            }
+            $socialintro = html_writer::div($socialintro, 'activity-description apoa-social-intro');
+        }
+        $socialgroupid = groups_get_activity_group(cm_info::create($socialcm), true) ?: null;
+        $socialpreblocks .= $socialintro . forum_activity_actionbar($socialforumentity, $socialgroupid, $COURSE);
+    }
+}
+
+$buildregionmainsettings =!$PAGE->include_region_main_settings_in_header_actions() && !$PAGE->has_secondary_navigation();
 // If the settings menu will be included in the header then don't add it here.
 $regionmainsettingsmenu = $buildregionmainsettings ? $OUTPUT->region_main_settings_menu() : false;
 
@@ -183,6 +218,8 @@ $templatecontext = [
     'addblockbutton' => $addblockbutton,
     'sidebar' => $sidebaroutput,
     'indexoffset' => $indexoffset,
+    'socialpreblocks' => $socialpreblocks,
+    'socialpostblocks' => $socialpostblocks,
 ];
 
 echo $OUTPUT->render_from_template('theme_apoa/page', $templatecontext);
