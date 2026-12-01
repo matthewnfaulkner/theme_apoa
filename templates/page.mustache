@@ -194,6 +194,8 @@
                                 {{{socialpostblocks}}}
                         </div>
                         {{/sidebar}}
+                            {{! Core's activity_header JS (queued by $PAGE->activityheader->export_for_template) needs this element, or it throws and can stop other page JS such as TinyMCE from starting. }}
+                            <div class="d-none" data-for="page-activity-header"></div>
                             {{{ output.activity_navigation }}}
                             {{{ output.course_content_footer }}}
 
