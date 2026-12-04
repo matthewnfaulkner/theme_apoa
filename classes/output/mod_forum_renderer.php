@@ -62,6 +62,39 @@ class mod_forum_renderer extends \mod_forum_renderer {
                     $discussionlistvault::SORTORDER_CREATED_DESC, $pageno, $pagesize, null, false);
             }
         }
+        if (in_array($templatename, self::DETAILED_LIST_TEMPLATES)) {
+            $context = $this->add_pinned_flags($context);
+        }
         return parent::render_from_template($templatename, $context);
+    }
+
+    /** Discussion lists that show each discussion's first post as a card (blog, social, front page news). */
+    private const DETAILED_LIST_TEMPLATES = [
+        'mod_forum/blog_discussion_list',
+        'mod_forum/social_discussion_list',
+        'mod_forum/frontpage_social_discussion_list',
+    ];
+
+    /**
+     * Mark each post whose discussion is pinned, so the list highlights it. Core only passes the posts, not the
+     * discussions' pinned state.
+     *
+     * @param array|\stdClass $context
+     * @return array|\stdClass
+     */
+    private function add_pinned_flags($context) {
+        global $DB;
+
+        $posts = is_array($context) ? ($context['posts'] ?? []) : ($context->posts ?? []);
+        $discussionids = array_filter(array_map(fn($post) => (int) ($post->discussionid ?? 0), $posts));
+        if (!$discussionids) {
+            return $context;
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_unique($discussionids));
+        $pinned = $DB->get_records_select_menu('forum_discussions', "id $insql AND pinned = 1", $params, '', 'id, pinned');
+        foreach ($posts as $post) {
+            $post->pinned = isset($pinned[$post->discussionid ?? 0]);
+        }
+        return $context;
     }
 }
