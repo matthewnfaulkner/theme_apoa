@@ -63,7 +63,7 @@ class mod_forum_renderer extends \mod_forum_renderer {
             }
         }
         if (in_array($templatename, self::DETAILED_LIST_TEMPLATES)) {
-            $context = $this->add_pinned_flags($context);
+            $context = $this->prepare_list_posts($context);
         }
         return parent::render_from_template($templatename, $context);
     }
@@ -76,24 +76,47 @@ class mod_forum_renderer extends \mod_forum_renderer {
     ];
 
     /**
-     * Mark each post whose discussion is pinned, so the list highlights it. Core only passes the posts, not the
-     * discussions' pinned state.
+     * Add what the APOA list cards need that core doesn't pass: whether each post's discussion is pinned or locked,
+     * and a forum search link for each tag.
      *
      * @param array|\stdClass $context
      * @return array|\stdClass
      */
-    private function add_pinned_flags($context) {
-        global $DB;
-
+    private function prepare_list_posts($context) {
         $posts = is_array($context) ? ($context['posts'] ?? []) : ($context->posts ?? []);
-        $discussionids = array_filter(array_map(fn($post) => (int) ($post->discussionid ?? 0), $posts));
+        $courseid = (int) (is_array($context) ? ($context['courseid'] ?? 0) : ($context->courseid ?? 0));
+        $discussionids = array_unique(array_filter(array_map(fn($post) => (int) ($post->discussionid ?? 0), $posts)));
         if (!$discussionids) {
             return $context;
         }
-        [$insql, $params] = $DB->get_in_or_equal(array_unique($discussionids));
-        $pinned = $DB->get_records_select_menu('forum_discussions', "id $insql AND pinned = 1", $params, '', 'id, pinned');
+
+        $vaultfactory = \mod_forum\local\container::get_vault_factory();
+        $discussions = [];
+        foreach ($vaultfactory->get_discussion_vault()->get_from_ids($discussionids) as $discussion) {
+            $discussions[$discussion->get_id()] = $discussion;
+        }
+        $forums = [];
+
         foreach ($posts as $post) {
-            $post->pinned = isset($pinned[$post->discussionid ?? 0]);
+            $discussion = $discussions[$post->discussionid ?? 0] ?? null;
+            $post->pinned = $discussion && $discussion->is_pinned();
+            $post->locked = false;
+            if ($discussion) {
+                $forumid = $discussion->get_forum_id();
+                $forums[$forumid] ??= $vaultfactory->get_forum_vault()->get_from_id($forumid);
+                // Locked by hand, or by the forum's "lock discussions after a period of inactivity" setting.
+                $post->locked = $forums[$forumid] && $forums[$forumid]->is_discussion_locked($discussion);
+            }
+
+            // Tag names come already HTML-escaped, so they must be decoded before going into a URL.
+            foreach ($post->tags ?? [] as $i => $tag) {
+                $tag = (array) $tag;
+                $tag['searchurl'] = (new \moodle_url('/mod/forum/search.php', [
+                    'id' => $courseid,
+                    'tags[]' => html_entity_decode($tag['displayname'], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ]))->out(false);
+                $post->tags[$i] = $tag;
+            }
         }
         return $context;
     }

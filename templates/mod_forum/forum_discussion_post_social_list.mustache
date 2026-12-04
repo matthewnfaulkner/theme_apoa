@@ -23,8 +23,8 @@
     - Interactive bits (votes, tags, unread link, preview toggle, preview body) sit
       above the stretched link (position-relative z-2) so they keep working.
     - The first post's message, attachments and actions live in a collapsed preview.
-    - Pinned discussions get a subtle primary border/background and a badge
-      ("pinned" is added in mod_forum\local\factories\renderer, APOA change).
+    - Pinned discussions get an accent border/background and a badge; locked discussions get a small
+      grey badge. "pinned", "locked" and each tag's "searchurl" are added by theme_apoa's mod_forum_renderer.
 
     Classes required for JS:
     * none
@@ -38,6 +38,7 @@
         "discussionid": 1,
         "subject": "Journal Club 01 - Knee",
         "pinned": true,
+        "locked": false,
         "discussionrepliescount": 3,
         "isreplyplural": true,
         "urls": {"discuss": "#"}
@@ -82,6 +83,11 @@
                                 {{#pix}}i/pinned, mod_forum{{/pix}}{{#str}}discussionpinned, mod_forum{{/str}}
                             </span>
                         {{/pinned}}
+                        {{#locked}}
+                            <span class="apoa-social-post__lockbadge badge">
+                                {{#pix}}i/lock, core{{/pix}}{{#str}}locked, mod_forum{{/str}}
+                            </span>
+                        {{/locked}}
                         <h3 class="apoa-social-post__title fw-bold mb-0 text-break">
                             <a
                                 id="apoa-social-subject-{{id}}"
@@ -108,7 +114,7 @@
             </div>
 
             {{^isdeleted}}
-                {{! APOA: tags link to this forum's search (search.php?id=courseid&tags[]=name), not the core tag page. }}
+                {{! APOA: tags link to this forum's search, not the core tag page. }}
                 {{#tags.0}}
                     <div class="apoa-taglist position-relative z-2">
                         <div class="tag_list">
@@ -116,10 +122,11 @@
                             <ul class="inline-list">
                                 {{#tags}}
                                     <li>
-                                        <a href="{{config.wwwroot}}/mod/forum/search.php?id={{courseid}}&amp;tags%5B%5D={{displayname}}"
+                                        {{! displayname is already HTML-escaped; searchurl is added by theme_apoa's mod_forum_renderer. }}
+                                        <a href="{{searchurl}}"
                                            class="badge bg-info text-white {{#isstandard}}standardtag{{/isstandard}}">
-                                            {{#flag}}<span class="flagged-tag">{{displayname}}</span>{{/flag}}
-                                            {{^flag}}{{displayname}}{{/flag}}
+                                            {{#flag}}<span class="flagged-tag">{{{displayname}}}</span>{{/flag}}
+                                            {{^flag}}{{{displayname}}}{{/flag}}
                                         </a>
                                     </li>
                                 {{/tags}}
