@@ -1272,15 +1272,12 @@ p.checklistwarning {
     }
   }
 
-  // Locked: a small muted badge, nothing on the card itself.
+  // Locked: a small dark badge (colours from text-bg-dark), nothing on the card itself.
   .apoa-social-post__lockbadge {
     font-size: .75rem;
     font-weight: 500;
     padding: .3em .65em;
     border-radius: 50rem;
-    color: $gray-700;
-    background-color: $gray-100;
-    border: 1px solid $gray-300;
 
     .icon {
       color: inherit;
