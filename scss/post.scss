@@ -1731,7 +1731,7 @@ body#page-filter-embedquestion-showquestion .que {
 
 // Footer social media icons: one centred row that shrinks with the screen width.
 .footer-socials {
-  gap: clamp(0.5rem, 3vw, 1.25rem);
+  gap: clamp(1.25rem, 6vw, 2.25rem);
 
   a {
     color: inherit;
