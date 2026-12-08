@@ -36,7 +36,7 @@ define(['core/ajax', 'core/notification'], function(Ajax, Notification){
         let time = Math.floor(d.getTime()/1000);
         link.addEventListener('click', e =>{
             e.preventDefault();
-            let close = parent.querySelector('.close');
+            let close = parent.querySelector('[data-bs-dismiss="alert"]');
             return Ajax.call([{
                 methodname: 'core_user_set_user_preferences',
                 args: {
@@ -47,7 +47,11 @@ define(['core/ajax', 'core/notification'], function(Ajax, Notification){
                     }]
                 }
             }])[0].done(function(){
-                close.click();
+                if (close) {
+                    close.click();
+                } else {
+                    parent.remove();
+                }
             }).fail(function(){
                 Notification.exception(new Error('Failed to set preference'));
             });
