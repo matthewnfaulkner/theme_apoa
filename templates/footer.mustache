@@ -44,16 +44,15 @@
             </div>
         </div>
         <hr>
-        <div class="row d-flex justify-content-between pt-3" >
-            <div class="col-12 col-sm-10 pb-2">
+        <div class="row align-items-center pt-3 g-3">
+            <div class="col-12 col-md text-center text-md-start">
                 <p class="mb-0">Copyright © 2026 {{sitenamefull}}</p>
             </div>
-            <div class="col-12 col-sm-2">
-                <ul class="list-inline text-white-50 mb-0">
+            <div class="col-12 col-md-auto">
+                <ul class="footer-socials list-unstyled text-white-50 d-flex flex-nowrap justify-content-center align-items-center mb-0">
                     {{#output.footer_socialmedia}}
-                        <li class="list-inline-item"><a href="{{sociallink}}">{{{socialpath}}}</a></li>
+                        <li><a href="{{sociallink}}">{{{socialpath}}}</a></li>
                     {{/output.footer_socialmedia}}
-                
                 </ul>
             </div>
         </div>
