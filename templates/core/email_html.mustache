@@ -42,16 +42,34 @@
         "body": "Email body"
     }
 }}
-<div style="background: #336667;
-padding: 20px;
-display: flex;
-align-items: center">
-    <h1 style="color: white;
-    display: inline; 
-    padding-left: 10px;
-    font-family: tahoma">
-        Asia Pacific Orthopaedic Association
-    </h1>
-</div>
-{{{body}}}
-{{#pix}}apoalogo, theme_apoa{{/pix}}
+<!--[if mso]><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center"><table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f2f4f4;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border-radius:8px;overflow:hidden;border:1px solid #e1e6e6;">
+                <tr>
+                    <td style="background-color:#336667;height:6px;line-height:6px;font-size:0;">&nbsp;</td>
+                </tr>
+                <tr>
+                    <td style="padding:24px 32px 16px 32px;border-bottom:1px solid #e1e6e6;">
+                        <a href="{{{sitewwwroot}}}" target="_blank" style="text-decoration:none;">
+                            <img src="{{{sitewwwroot}}}/theme/apoa/pix/apoalogo.png" width="200" height="64" alt="Asia Pacific Orthopaedic Association" style="display:block;border:0;width:200px;height:auto;">
+                        </a>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:28px 32px 32px 32px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1f2a2a;">
+                        {{{body}}}
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:20px 32px;background-color:#f7f9f9;border-top:1px solid #e1e6e6;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#6b7777;text-align:center;">
+                        Asia Pacific Orthopaedic Association<br>
+                        <a href="{{{sitewwwroot}}}" target="_blank" style="color:#336667;text-decoration:underline;">{{{sitewwwroot}}}</a>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+<!--[if mso]></td></tr></table></td></tr></table><![endif]-->
