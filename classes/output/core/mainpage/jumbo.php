@@ -79,6 +79,12 @@ class jumbo implements \templatable , \renderable {
             'announcementlink' => $announcementlink,
             'jumboslides' => $slides
         ];
+
+        // In edit mode, admins get a shortcut to the slider settings page.
+        if ($PAGE->user_is_editing() && has_capability('moodle/site:config', \context_system::instance())) {
+            $jumbomain['slidersettingsurl'] = (new moodle_url('/admin/settings.php',
+                ['section' => 'theme_apoa_slider']))->out(false);
+        }
         //$jumboside = new \theme_apoa\output\core\lists\course_list('course_list', 'sidejumbo');
 
         $region = 'sidejumbo';

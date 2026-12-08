@@ -71,47 +71,19 @@ class setting_slidecleanup extends \admin_setting {
     public function write_setting($data) {
         $component = 'theme_apoa';
 
-        $slidecount = (int) get_config($component, 'slidecount');
-
         $kept = [];
         foreach (theme_apoa_get_slide_order() as $x) {
             if (get_config($component, 'slidedelete' . $x)) {
                 continue;
             }
             $kept[] = [
-                'slide' => (string) get_config($component, 'slide' . $x),
-                'slidelink' => (string) get_config($component, 'slidelink' . $x),
-                'slidehidden' => (int) get_config($component, 'slidehidden' . $x),
+                'content' => (string) get_config($component, 'slide' . $x),
+                'link' => (string) get_config($component, 'slidelink' . $x),
+                'hidden' => (int) get_config($component, 'slidehidden' . $x),
             ];
         }
 
-        // Always keep at least one slide so the slider and count select stay valid.
-        if (!$kept) {
-            $kept[] = ['slide' => '', 'slidelink' => '', 'slidehidden' => 0];
-        }
-
-        foreach ($kept as $index => $slide) {
-            $x = $index + 1;
-            set_config('slide' . $x, $slide['slide'], $component);
-            set_config('slidelink' . $x, $slide['slidelink'], $component);
-            set_config('slideorder' . $x, $x, $component);
-            set_config('slidehidden' . $x, $slide['slidehidden'], $component);
-            set_config('slidedelete' . $x, 0, $component);
-        }
-
-        for ($x = count($kept) + 1; $x <= $slidecount; $x++) {
-            unset_config('slide' . $x, $component);
-            unset_config('slidelink' . $x, $component);
-            unset_config('slideorder' . $x, $component);
-            unset_config('slidehidden' . $x, $component);
-            unset_config('slidedelete' . $x, $component);
-        }
-
-        if (count($kept) != $slidecount) {
-            set_config('slidecount', count($kept), $component);
-        }
-
-        theme_reset_all_caches();
+        theme_apoa_save_slides($kept);
 
         return '';
     }

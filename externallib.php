@@ -237,5 +237,403 @@ class theme_apoa_external extends external_api {
         );
     }
 
+    /**
+     * Checks the caller may change the slider: system context and moodle/site:config.
+     */
+    protected static function require_slider_admin() {
+        global $CFG;
+        require_once($CFG->dirroot . '/theme/apoa/lib.php');
+
+        $context = context_system::instance();
+        self::validate_context($context);
+        require_capability('moodle/site:config', $context);
+    }
+
+    /**
+     * Returns the slider state in the shape every slider function returns.
+     *
+     * @return array slides and backgrounds
+     */
+    protected static function slider_state() {
+        $slides = [];
+        foreach (theme_apoa_read_all_slides() as $index => $slide) {
+            $slides[] = [
+                'position' => $index + 1,
+                'content' => $slide['content'],
+                'link' => $slide['link'],
+                'hidden' => (bool) $slide['hidden'],
+            ];
+        }
+
+        return [
+            'slides' => $slides,
+            'backgrounds' => theme_apoa_get_slide_backgrounds(),
+        ];
+    }
+
+    /**
+     * Throws an exception unless $position names an existing slide.
+     *
+     * @param int $position slide position, starting at 1
+     * @param int $count number of slides
+     */
+    protected static function check_slide_position(int $position, int $count) {
+        if ($position < 1 || $position > $count) {
+            throw new invalid_parameter_exception("Slide position {$position} does not exist; there are {$count} slides.");
+        }
+    }
+
+    /**
+     * Description of the slider state every slider function returns.
+     *
+     * @return external_single_structure
+     */
+    protected static function slider_state_returns() {
+        return new external_single_structure([
+            'slides' => new external_multiple_structure(
+                new external_single_structure([
+                    'position' => new external_value(PARAM_INT, 'Slide position in display order, starting at 1'),
+                    'content' => new external_value(PARAM_RAW, 'HTML content of the slide'),
+                    'link' => new external_value(PARAM_RAW, 'URL the slide links to, empty for none'),
+                    'hidden' => new external_value(PARAM_BOOL, 'Whether the slide is hidden from the main page'),
+                ]),
+                'All slides, hidden ones included, in display order'
+            ),
+            'backgrounds' => new external_multiple_structure(
+                new external_single_structure([
+                    'filename' => new external_value(PARAM_FILE, 'File name'),
+                    'url' => new external_value(PARAM_URL, 'URL to use in slide content'),
+                ]),
+                'Images in the slide backgrounds area'
+            ),
+        ]);
+    }
+
+    /**
+     * Parameters for get_slides.
+     *
+     * @return external_function_parameters
+     */
+    public static function get_slides_parameters() {
+        return new external_function_parameters([]);
+    }
+
+    /**
+     * Returns every main page slide and the slide background images.
+     *
+     * @return array slider state
+     */
+    public static function get_slides() {
+        self::require_slider_admin();
+        return self::slider_state();
+    }
+
+    /**
+     * Return description for get_slides.
+     *
+     * @return external_single_structure
+     */
+    public static function get_slides_returns() {
+        return self::slider_state_returns();
+    }
+
+    /**
+     * Parameters for add_slide.
+     *
+     * @return external_function_parameters
+     */
+    public static function add_slide_parameters() {
+        return new external_function_parameters([
+            'content' => new external_value(PARAM_RAW, 'HTML content of the slide'),
+            'link' => new external_value(PARAM_URL, 'URL the slide links to', VALUE_DEFAULT, ''),
+            'hidden' => new external_value(PARAM_BOOL, 'Hide the slide from the main page', VALUE_DEFAULT, false),
+            'position' => new external_value(PARAM_INT, 'Position to insert at, starting at 1; 0 adds it at the end',
+                VALUE_DEFAULT, 0),
+        ]);
+    }
+
+    /**
+     * Adds a slide to the main page slider.
+     *
+     * @param string $content HTML content
+     * @param string $link URL the slide links to
+     * @param bool $hidden whether the slide is hidden
+     * @param int $position position to insert at, 0 for the end
+     * @return array slider state
+     */
+    public static function add_slide($content, $link = '', $hidden = false, $position = 0) {
+        $params = self::validate_parameters(self::add_slide_parameters(), [
+            'content' => $content,
+            'link' => $link,
+            'hidden' => $hidden,
+            'position' => $position,
+        ]);
+        self::require_slider_admin();
+
+        $slides = theme_apoa_read_all_slides();
+        $count = count($slides);
+        if ($count >= THEME_APOA_MAX_SLIDES) {
+            throw new invalid_parameter_exception('The slider already has the maximum of ' . THEME_APOA_MAX_SLIDES . ' slides.');
+        }
+
+        $position = $params['position'] ?: $count + 1;
+        if ($position < 1 || $position > $count + 1) {
+            throw new invalid_parameter_exception("Position {$position} is out of range; use 1 to " . ($count + 1) . '.');
+        }
+
+        $newslide = [
+            'content' => $params['content'],
+            'link' => $params['link'],
+            'hidden' => (int) $params['hidden'],
+        ];
+        array_splice($slides, $position - 1, 0, [$newslide]);
+        theme_apoa_save_slides($slides);
+
+        return self::slider_state();
+    }
+
+    /**
+     * Return description for add_slide.
+     *
+     * @return external_single_structure
+     */
+    public static function add_slide_returns() {
+        return self::slider_state_returns();
+    }
+
+    /**
+     * Parameters for update_slide.
+     *
+     * @return external_function_parameters
+     */
+    public static function update_slide_parameters() {
+        return new external_function_parameters([
+            'position' => new external_value(PARAM_INT, 'Position of the slide to update, starting at 1'),
+            'content' => new external_value(PARAM_RAW, 'New HTML content; leave out to keep it', VALUE_DEFAULT, null),
+            'link' => new external_value(PARAM_URL, 'New link, empty string for none; leave out to keep it',
+                VALUE_DEFAULT, null),
+            'hidden' => new external_value(PARAM_BOOL, 'New hidden state; leave out to keep it', VALUE_DEFAULT, null),
+        ]);
+    }
+
+    /**
+     * Updates the content, link or hidden state of one slide.
+     *
+     * @param int $position slide position
+     * @param string|null $content new content or null to keep
+     * @param string|null $link new link or null to keep
+     * @param bool|null $hidden new hidden state or null to keep
+     * @return array slider state
+     */
+    public static function update_slide($position, $content = null, $link = null, $hidden = null) {
+        $params = self::validate_parameters(self::update_slide_parameters(), [
+            'position' => $position,
+            'content' => $content,
+            'link' => $link,
+            'hidden' => $hidden,
+        ]);
+        self::require_slider_admin();
+
+        $slides = theme_apoa_read_all_slides();
+        self::check_slide_position($params['position'], count($slides));
+
+        $index = $params['position'] - 1;
+        if ($params['content'] !== null) {
+            $slides[$index]['content'] = $params['content'];
+        }
+        if ($params['link'] !== null) {
+            $slides[$index]['link'] = $params['link'];
+        }
+        if ($params['hidden'] !== null) {
+            $slides[$index]['hidden'] = (int) $params['hidden'];
+        }
+        theme_apoa_save_slides($slides);
+
+        return self::slider_state();
+    }
+
+    /**
+     * Return description for update_slide.
+     *
+     * @return external_single_structure
+     */
+    public static function update_slide_returns() {
+        return self::slider_state_returns();
+    }
+
+    /**
+     * Parameters for delete_slide.
+     *
+     * @return external_function_parameters
+     */
+    public static function delete_slide_parameters() {
+        return new external_function_parameters([
+            'position' => new external_value(PARAM_INT, 'Position of the slide to delete, starting at 1'),
+        ]);
+    }
+
+    /**
+     * Deletes one slide. The slides after it move up one position.
+     *
+     * @param int $position slide position
+     * @return array slider state
+     */
+    public static function delete_slide($position) {
+        $params = self::validate_parameters(self::delete_slide_parameters(), ['position' => $position]);
+        self::require_slider_admin();
+
+        $slides = theme_apoa_read_all_slides();
+        self::check_slide_position($params['position'], count($slides));
+
+        array_splice($slides, $params['position'] - 1, 1);
+        theme_apoa_save_slides($slides);
+
+        return self::slider_state();
+    }
+
+    /**
+     * Return description for delete_slide.
+     *
+     * @return external_single_structure
+     */
+    public static function delete_slide_returns() {
+        return self::slider_state_returns();
+    }
+
+    /**
+     * Parameters for reorder_slides.
+     *
+     * @return external_function_parameters
+     */
+    public static function reorder_slides_parameters() {
+        return new external_function_parameters([
+            'order' => new external_multiple_structure(
+                new external_value(PARAM_INT, 'Current position of a slide'),
+                'Every current slide position, listed in the new display order. [3, 1, 2] moves slide 3 to the front.'
+            ),
+        ]);
+    }
+
+    /**
+     * Puts the slides in a new display order.
+     *
+     * @param int[] $order current positions in the new order
+     * @return array slider state
+     */
+    public static function reorder_slides($order) {
+        $params = self::validate_parameters(self::reorder_slides_parameters(), ['order' => $order]);
+        self::require_slider_admin();
+
+        $slides = theme_apoa_read_all_slides();
+        $count = count($slides);
+
+        $sorted = $params['order'];
+        sort($sorted);
+        if ($sorted !== range(1, $count)) {
+            throw new invalid_parameter_exception("order must list each position from 1 to {$count} exactly once.");
+        }
+
+        $reordered = [];
+        foreach ($params['order'] as $oldposition) {
+            $reordered[] = $slides[$oldposition - 1];
+        }
+        theme_apoa_save_slides($reordered);
+
+        return self::slider_state();
+    }
+
+    /**
+     * Return description for reorder_slides.
+     *
+     * @return external_single_structure
+     */
+    public static function reorder_slides_returns() {
+        return self::slider_state_returns();
+    }
+
+    /**
+     * Parameters for upload_slide_background.
+     *
+     * @return external_function_parameters
+     */
+    public static function upload_slide_background_parameters() {
+        return new external_function_parameters([
+            'draftitemid' => new external_value(PARAM_INT,
+                'Draft area item id holding the uploaded image(s), from webservice/upload.php or core_files_upload'),
+        ]);
+    }
+
+    /**
+     * Copies the images in the caller's draft area into the slide backgrounds area.
+     *
+     * A file with the same name as an existing background replaces it.
+     *
+     * @param int $draftitemid draft area item id
+     * @return array slider state
+     */
+    public static function upload_slide_background($draftitemid) {
+        global $USER;
+
+        $params = self::validate_parameters(self::upload_slide_background_parameters(), ['draftitemid' => $draftitemid]);
+        self::require_slider_admin();
+
+        $fs = get_file_storage();
+        $usercontext = context_user::instance($USER->id);
+        $draftfiles = $fs->get_area_files($usercontext->id, 'user', 'draft', $params['draftitemid'], 'filename', false);
+        if (!$draftfiles) {
+            throw new invalid_parameter_exception("Draft area {$params['draftitemid']} has no files.");
+        }
+
+        $allowed = ['jpg', 'jpeg', 'png'];
+        $existing = array_column(theme_apoa_get_slide_backgrounds(), 'filename');
+        $newnames = [];
+        foreach ($draftfiles as $file) {
+            $extension = strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION));
+            if (!in_array($extension, $allowed) || !$file->is_valid_image()) {
+                throw new invalid_parameter_exception($file->get_filename() . ' is not a .jpg, .jpeg or .png image.');
+            }
+            if (!in_array($file->get_filename(), $existing)) {
+                $newnames[$file->get_filename()] = true;
+            }
+        }
+        if (count($existing) + count($newnames) > THEME_APOA_MAX_SLIDE_BGS) {
+            throw new invalid_parameter_exception('Slide backgrounds are limited to ' . THEME_APOA_MAX_SLIDE_BGS .
+                ' images; there are already ' . count($existing) . '.');
+        }
+
+        $syscontext = context_system::instance();
+        foreach ($draftfiles as $file) {
+            if ($old = $fs->get_file($syscontext->id, 'theme_apoa', 'slidebgs', 0, '/', $file->get_filename())) {
+                $old->delete();
+            }
+            $fs->create_file_from_storedfile([
+                'contextid' => $syscontext->id,
+                'component' => 'theme_apoa',
+                'filearea' => 'slidebgs',
+                'itemid' => 0,
+                'filepath' => '/',
+            ], $file);
+        }
+
+        // The settings page file manager stores the first file's path; keep it set like a save there would.
+        if (!get_config('theme_apoa', 'slidebgs')) {
+            $first = reset($draftfiles);
+            set_config('slidebgs', '/' . $first->get_filename(), 'theme_apoa');
+        }
+
+        theme_reset_all_caches();
+
+        return self::slider_state();
+    }
+
+    /**
+     * Return description for upload_slide_background.
+     *
+     * @return external_single_structure
+     */
+    public static function upload_slide_background_returns() {
+        return self::slider_state_returns();
+    }
+
 }
 

@@ -52,5 +52,55 @@ $functions = array(
         'type' => 'read',
         'ajax' => true,
         'services' => array(MOODLE_OFFICIAL_MOBILE_SERVICE),
-    )
+    ),
+
+    // Front page slider management. All need moodle/site:config.
+    'theme_apoa_get_slides' => array(
+        'classname' => 'theme_apoa_external',
+        'methodname' => 'get_slides',
+        'classpath' => 'theme/apoa/externallib.php',
+        'description' => 'Returns every front page slide (hidden ones included) and the slide background images.',
+        'type' => 'read',
+        'capabilities' => 'moodle/site:config',
+    ),
+    'theme_apoa_add_slide' => array(
+        'classname' => 'theme_apoa_external',
+        'methodname' => 'add_slide',
+        'classpath' => 'theme/apoa/externallib.php',
+        'description' => 'Adds a front page slide at a given position or at the end.',
+        'type' => 'write',
+        'capabilities' => 'moodle/site:config',
+    ),
+    'theme_apoa_update_slide' => array(
+        'classname' => 'theme_apoa_external',
+        'methodname' => 'update_slide',
+        'classpath' => 'theme/apoa/externallib.php',
+        'description' => 'Updates the content, link or hidden state of a front page slide.',
+        'type' => 'write',
+        'capabilities' => 'moodle/site:config',
+    ),
+    'theme_apoa_delete_slide' => array(
+        'classname' => 'theme_apoa_external',
+        'methodname' => 'delete_slide',
+        'classpath' => 'theme/apoa/externallib.php',
+        'description' => 'Deletes a front page slide.',
+        'type' => 'write',
+        'capabilities' => 'moodle/site:config',
+    ),
+    'theme_apoa_reorder_slides' => array(
+        'classname' => 'theme_apoa_external',
+        'methodname' => 'reorder_slides',
+        'classpath' => 'theme/apoa/externallib.php',
+        'description' => 'Puts the front page slides in a new display order.',
+        'type' => 'write',
+        'capabilities' => 'moodle/site:config',
+    ),
+    'theme_apoa_upload_slide_background' => array(
+        'classname' => 'theme_apoa_external',
+        'methodname' => 'upload_slide_background',
+        'classpath' => 'theme/apoa/externallib.php',
+        'description' => 'Copies uploaded images from a draft area into the slide backgrounds area.',
+        'type' => 'write',
+        'capabilities' => 'moodle/site:config',
+    ),
 );

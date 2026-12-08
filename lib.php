@@ -417,6 +417,98 @@ function theme_apoa_get_slides() {
     return $slides;
 }
 
+/** Most slides the slider settings page allows. */
+define('THEME_APOA_MAX_SLIDES', 20);
+
+/** Most background images the slidebgs setting allows. */
+define('THEME_APOA_MAX_SLIDE_BGS', 20);
+
+/**
+ * Returns every main page slide, hidden ones included, in display order.
+ *
+ * @return array list of ['content' => string, 'link' => string, 'hidden' => int]
+ */
+function theme_apoa_read_all_slides() {
+
+    $component = 'theme_apoa';
+
+    $slides = [];
+    foreach (theme_apoa_get_slide_order() as $x) {
+        $slides[] = [
+            'content' => (string) get_config($component, 'slide' . $x),
+            'link' => (string) get_config($component, 'slidelink' . $x),
+            'hidden' => (int) get_config($component, 'slidehidden' . $x),
+        ];
+    }
+
+    return $slides;
+}
+
+/**
+ * Saves the given slides as the whole slider, numbered 1..n in the order given.
+ *
+ * Settings for slide numbers past the new count are removed. At least one slide is
+ * always kept so the slider and the slide count select stay valid.
+ *
+ * @param array $slides list of ['content' => string, 'link' => string, 'hidden' => int]
+ */
+function theme_apoa_save_slides(array $slides) {
+
+    $component = 'theme_apoa';
+
+    $oldcount = (int) get_config($component, 'slidecount');
+    $slides = array_values($slides);
+    if (!$slides) {
+        $slides[] = ['content' => '', 'link' => '', 'hidden' => 0];
+    }
+
+    foreach ($slides as $index => $slide) {
+        $x = $index + 1;
+        set_config('slide' . $x, (string) $slide['content'], $component);
+        set_config('slidelink' . $x, (string) $slide['link'], $component);
+        set_config('slideorder' . $x, $x, $component);
+        set_config('slidehidden' . $x, (int) $slide['hidden'], $component);
+        set_config('slidedelete' . $x, 0, $component);
+    }
+
+    for ($x = count($slides) + 1; $x <= $oldcount; $x++) {
+        unset_config('slide' . $x, $component);
+        unset_config('slidelink' . $x, $component);
+        unset_config('slideorder' . $x, $component);
+        unset_config('slidehidden' . $x, $component);
+        unset_config('slidedelete' . $x, $component);
+    }
+
+    if (count($slides) != $oldcount) {
+        set_config('slidecount', count($slides), $component);
+    }
+
+    theme_reset_all_caches();
+}
+
+/**
+ * Returns the files in the slide backgrounds area.
+ *
+ * @return array list of ['filename' => string, 'url' => string]
+ */
+function theme_apoa_get_slide_backgrounds() {
+
+    $fs = get_file_storage();
+    $syscontext = context_system::instance();
+    $files = $fs->get_area_files($syscontext->id, 'theme_apoa', 'slidebgs', 0, 'filepath, filename', false);
+
+    $backgrounds = [];
+    foreach ($files as $file) {
+        $backgrounds[] = [
+            'filename' => $file->get_filename(),
+            'url' => moodle_url::make_pluginfile_url($file->get_contextid(), $file->get_component(),
+                $file->get_filearea(), $file->get_itemid(), $file->get_filepath(), $file->get_filename(), false)->out(false),
+        ];
+    }
+
+    return $backgrounds;
+}
+
 
 /**
  * Returns if file is a valid video file
