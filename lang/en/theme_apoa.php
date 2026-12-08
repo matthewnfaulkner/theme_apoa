@@ -299,3 +299,7 @@ $string['slidehiddenname'] = '{$a} (hidden)';
 $string['slidedelete'] = 'Delete this slide';
 $string['slidedelete_desc'] = 'Tick and save to remove this slide. The remaining slides keep their order.';
 $string['slideorder_desc'] = 'Where this slide appears in the slider. Slides with the same position keep their slide number order.';
+$string['emailfootercontact'] = 'Contact us';
+$string['emailfootercopyright'] = '© {$a->year} {$a->organisation}. All rights reserved.';
+$string['emailfootersentby'] = 'This email was sent by the {$a}.';
+$string['emailfooterwebsite'] = 'Visit our website';

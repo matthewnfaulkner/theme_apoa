@@ -34,6 +34,8 @@ require_once($CFG->dirroot . '/auth/apoa/lib.php');
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class core_renderer extends \core_renderer {
+    use email_footer;
+
 
 
     /**

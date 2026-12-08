@@ -62,12 +62,36 @@
                         {{{body}}}
                     </td>
                 </tr>
+                {{#emailfooter}}
                 <tr>
-                    <td style="padding:20px 32px;background-color:#f7f9f9;border-top:1px solid #e1e6e6;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#6b7777;text-align:center;">
-                        Asia Pacific Orthopaedic Association<br>
-                        <a href="{{{sitewwwroot}}}" target="_blank" style="color:#336667;text-decoration:underline;">{{{sitewwwroot}}}</a>
+                    <td style="padding:28px 32px;background-color:#336667;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#e3eeee;text-align:center;">
+                        {{#hassocials}}
+                        <table role="presentation" align="center" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 18px auto;">
+                            <tr>
+                                {{#socials}}
+                                <td style="padding:0 6px;">
+                                    <a href="{{link}}" target="_blank" style="text-decoration:none;"><img src="{{icon}}" width="32" height="32" alt="{{label}}" style="display:block;border:0;width:32px;height:32px;"></a>
+                                </td>
+                                {{/socials}}
+                            </tr>
+                        </table>
+                        {{/hassocials}}
+                        <div style="font-size:14px;font-weight:bold;color:#ffffff;margin-bottom:6px;">{{organisation}}</div>
+                        {{#contactlines}}
+                        {{line}}<br>
+                        {{/contactlines}}
+                        <div style="margin-top:14px;">
+                            <a href="{{website}}" target="_blank" style="color:#ffffff;font-weight:bold;text-decoration:underline;">{{#str}}emailfooterwebsite, theme_apoa{{/str}}</a>
+                            <span style="color:#9fc0c0;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>
+                            <a href="{{contacturl}}" target="_blank" style="color:#ffffff;font-weight:bold;text-decoration:underline;">{{#str}}emailfootercontact, theme_apoa{{/str}}</a>
+                        </div>
+                        <div style="margin-top:18px;padding-top:14px;border-top:1px solid #4f7f80;font-size:11px;color:#b9d2d2;">
+                            {{#str}}emailfootersentby, theme_apoa, {{organisation}}{{/str}}<br>
+                            {{#str}}emailfootercopyright, theme_apoa, { "year": {{#quote}}{{year}}{{/quote}}, "organisation": {{#quote}}{{organisation}}{{/quote}} }{{/str}}
+                        </div>
                     </td>
                 </tr>
+                {{/emailfooter}}
             </table>
         </td>
     </tr>
