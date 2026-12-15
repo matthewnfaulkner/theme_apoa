@@ -315,17 +315,27 @@ class theme_apoa_external extends external_api {
      * @return external_function_parameters
      */
     public static function get_slides_parameters() {
-        return new external_function_parameters([]);
+        return new external_function_parameters([
+            'includehidden' => new external_value(PARAM_BOOL, 'Include hidden slides', VALUE_DEFAULT, true),
+        ]);
     }
 
     /**
-     * Returns every main page slide and the slide background images.
+     * Returns the main page slides and the slide background images.
      *
+     * @param bool $includehidden whether to include hidden slides
      * @return array slider state
      */
-    public static function get_slides() {
+    public static function get_slides($includehidden = true) {
+        $params = self::validate_parameters(self::get_slides_parameters(), ['includehidden' => $includehidden]);
         self::require_slider_admin();
-        return self::slider_state();
+
+        $state = self::slider_state();
+        if (!$params['includehidden']) {
+            // Positions stay as in the full list, so they can still be passed to update_slide and reorder_slides.
+            $state['slides'] = array_values(array_filter($state['slides'], fn($slide) => !$slide['hidden']));
+        }
+        return $state;
     }
 
     /**
