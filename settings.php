@@ -488,10 +488,7 @@ if ($ADMIN->fulltree) {
     $setting->set_updatedcallback('theme_reset_all_caches');                                                                        
         $page->add($setting); 
 
-    if($files = theme_apoa_get_files_from_setting('slidebgs')){
-        $setting = new admin_setting_heading('slidebgslabel', get_string('slidebgslist', 'theme_apoa'), implode("<br>", $files));
-        $page->add($setting); 
-    }
+    $page->add(new \theme_apoa\admin\setting_slidebglist('slidebgslabel'));
     
     foreach (theme_apoa_get_slide_order() as $position => $x) {
 
