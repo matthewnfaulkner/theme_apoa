@@ -79,7 +79,7 @@ class setting_slidecleanup extends \admin_setting {
             $kept[] = [
                 'content' => (string) get_config($component, 'slide' . $x),
                 'link' => (string) get_config($component, 'slidelink' . $x),
-                'hidden' => (int) get_config($component, 'slidehidden' . $x),
+                'hidden' => (int) theme_apoa_slide_is_hidden($x),
             ];
         }
 

@@ -404,7 +404,7 @@ function theme_apoa_get_slides() {
 
     $slides = [];
     foreach (theme_apoa_get_slide_order() as $x) {
-        if (get_config($component, 'slidehidden' . $x)) {
+        if (theme_apoa_slide_is_hidden($x)) {
             continue;
         }
         $slides[] = [
@@ -417,11 +417,17 @@ function theme_apoa_get_slides() {
     return $slides;
 }
 
-/** Most slides the slider settings page allows. */
-define('THEME_APOA_MAX_SLIDES', 20);
-
-/** Most background images the slidebgs setting allows. */
-define('THEME_APOA_MAX_SLIDE_BGS', 20);
+/**
+ * Whether a slide is hidden. A slide whose hidden flag has never been saved, such as one
+ * just added by raising the slide count, is hidden.
+ *
+ * @param int $x slide number
+ * @return bool
+ */
+function theme_apoa_slide_is_hidden($x) {
+    $hidden = get_config('theme_apoa', 'slidehidden' . $x);
+    return $hidden === false || (bool) $hidden;
+}
 
 /**
  * Returns every main page slide, hidden ones included, in display order.
@@ -437,7 +443,7 @@ function theme_apoa_read_all_slides() {
         $slides[] = [
             'content' => (string) get_config($component, 'slide' . $x),
             'link' => (string) get_config($component, 'slidelink' . $x),
-            'hidden' => (int) get_config($component, 'slidehidden' . $x),
+            'hidden' => (int) theme_apoa_slide_is_hidden($x),
         ];
     }
 
@@ -448,7 +454,7 @@ function theme_apoa_read_all_slides() {
  * Saves the given slides as the whole slider, numbered 1..n in the order given.
  *
  * Settings for slide numbers past the new count are removed. At least one slide is
- * always kept so the slider and the slide count select stay valid.
+ * always kept so the slider and the slide count stay valid.
  *
  * @param array $slides list of ['content' => string, 'link' => string, 'hidden' => int]
  */
@@ -459,7 +465,7 @@ function theme_apoa_save_slides(array $slides) {
     $oldcount = (int) get_config($component, 'slidecount');
     $slides = array_values($slides);
     if (!$slides) {
-        $slides[] = ['content' => '', 'link' => '', 'hidden' => 0];
+        $slides[] = ['content' => '', 'link' => '', 'hidden' => 1];
     }
 
     foreach ($slides as $index => $slide) {

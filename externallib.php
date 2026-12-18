@@ -356,7 +356,7 @@ class theme_apoa_external extends external_api {
         return new external_function_parameters([
             'content' => new external_value(PARAM_RAW, 'HTML content of the slide'),
             'link' => new external_value(PARAM_URL, 'URL the slide links to', VALUE_DEFAULT, ''),
-            'hidden' => new external_value(PARAM_BOOL, 'Hide the slide from the main page', VALUE_DEFAULT, false),
+            'hidden' => new external_value(PARAM_BOOL, 'Hide the slide from the main page', VALUE_DEFAULT, true),
             'position' => new external_value(PARAM_INT, 'Position to insert at, starting at 1; 0 adds it at the end',
                 VALUE_DEFAULT, 0),
         ]);
@@ -371,7 +371,7 @@ class theme_apoa_external extends external_api {
      * @param int $position position to insert at, 0 for the end
      * @return array slider state
      */
-    public static function add_slide($content, $link = '', $hidden = false, $position = 0) {
+    public static function add_slide($content, $link = '', $hidden = true, $position = 0) {
         $params = self::validate_parameters(self::add_slide_parameters(), [
             'content' => $content,
             'link' => $link,
@@ -382,9 +382,6 @@ class theme_apoa_external extends external_api {
 
         $slides = theme_apoa_read_all_slides();
         $count = count($slides);
-        if ($count >= THEME_APOA_MAX_SLIDES) {
-            throw new invalid_parameter_exception('The slider already has the maximum of ' . THEME_APOA_MAX_SLIDES . ' slides.');
-        }
 
         $position = $params['position'] ?: $count + 1;
         if ($position < 1 || $position > $count + 1) {
@@ -595,20 +592,11 @@ class theme_apoa_external extends external_api {
         }
 
         $allowed = ['jpg', 'jpeg', 'png'];
-        $existing = array_column(theme_apoa_get_slide_backgrounds(), 'filename');
-        $newnames = [];
         foreach ($draftfiles as $file) {
             $extension = strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION));
             if (!in_array($extension, $allowed) || !$file->is_valid_image()) {
                 throw new invalid_parameter_exception($file->get_filename() . ' is not a .jpg, .jpeg or .png image.');
             }
-            if (!in_array($file->get_filename(), $existing)) {
-                $newnames[$file->get_filename()] = true;
-            }
-        }
-        if (count($existing) + count($newnames) > THEME_APOA_MAX_SLIDE_BGS) {
-            throw new invalid_parameter_exception('Slide backgrounds are limited to ' . THEME_APOA_MAX_SLIDE_BGS .
-                ' images; there are already ' . count($existing) . '.');
         }
 
         $syscontext = context_system::instance();

@@ -474,9 +474,8 @@ if ($ADMIN->fulltree) {
     $page = new admin_settingpage('theme_apoa_slider', get_string('slidersettings', 'theme_apoa'));
                                                                                                                                                                                                                                        
 
-    $sliderange = array_combine(range(1, 20), range(1, 20));
-    $setting = new admin_setting_configselect('theme_apoa/slidecount', get_string('slidecount', 'theme_apoa'),
-        '', 1, $sliderange);
+    $setting = new admin_setting_configtext('theme_apoa/slidecount', get_string('slidecount', 'theme_apoa'),
+        '', 1, '/^[1-9][0-9]*$/', 5);
     $setting->set_updatedcallback('theme_reset_all_caches');                                                                        
     $page->add($setting); 
     $slides = (int) get_config('theme_apoa', 'slidecount');
@@ -484,49 +483,56 @@ if ($ADMIN->fulltree) {
 
     $setting = new admin_setting_configstoredfile('theme_apoa/slidebgs', get_string('slidebgs', 'theme_apoa'),
         get_string('slidebgs_desc', 'theme_apoa'), 'slidebgs', 0,
-            array('maxfiles' => 20, 'accepted_types' => array('.jpg', '.png', '.jpeg')));
+            array('maxfiles' => -1, 'accepted_types' => array('.jpg', '.png', '.jpeg')));
     $setting->set_updatedcallback('theme_reset_all_caches');                                                                        
         $page->add($setting); 
 
     $page->add(new \theme_apoa\admin\setting_slidebglist('slidebgslabel'));
     
     foreach (theme_apoa_get_slide_order() as $position => $x) {
-
-        
         $previewurl = new moodle_url('/theme/apoa/preview_slider.php', ['slide' => $x]);
         $previewbutton = html_writer::link($previewurl, get_string('slidepreviewbutton', 'theme_apoa'),
                 ['class' => 'btn btn-secondary mt-2', 'target' => '_blank', 'rel' => 'noopener']);
 
         $slidename = get_string('slide', 'theme_apoa', $position + 1);
-        if (get_config('theme_apoa', 'slidehidden' . $x)) {
+        if (theme_apoa_slide_is_hidden($x)) {
             $slidename = get_string('slidehiddenname', 'theme_apoa', $slidename);
         }
 
-        $setting = new admin_setting_confightmleditor('theme_apoa/slide'. $x, $slidename,
-        $previewbutton, '', PARAM_RAW, '60', '20');
-        $setting->set_updatedcallback('theme_reset_all_caches');                                                                        
-        $page->add($setting); 
+        $fields = [];
 
-        $setting = new admin_setting_configtext('theme_apoa/slidelink' . $x, get_string('slidelink', 'theme_apoa'),                           
-                '', '', PARAM_URL);                                                                  
-        $setting->set_updatedcallback('theme_reset_all_caches');                                                                        
-        $page->add($setting);  
+        $setting = new admin_setting_confightmleditor('theme_apoa/slide'. $x, $slidename,
+                $previewbutton, '', PARAM_RAW, '60', '20');
+        $setting->set_updatedcallback('theme_reset_all_caches');
+        $fields[] = $setting;
+
+        $setting = new admin_setting_configtext('theme_apoa/slidelink' . $x, get_string('slidelink', 'theme_apoa'),
+                '', '', PARAM_URL);
+        $setting->set_updatedcallback('theme_reset_all_caches');
+        $fields[] = $setting;
 
         $setting = new admin_setting_configselect('theme_apoa/slideorder' . $x, get_string('slideorder', 'theme_apoa'),
                 get_string('slideorder_desc', 'theme_apoa'), $x, $positionrange);
         $setting->set_updatedcallback('theme_reset_all_caches');
-        $page->add($setting);
+        $fields[] = $setting;
 
         $setting = new admin_setting_configcheckbox('theme_apoa/slidehidden' . $x, get_string('slidehidden', 'theme_apoa'),
-                get_string('slidehidden_desc', 'theme_apoa'), 0);
+                get_string('slidehidden_desc', 'theme_apoa'), 1);
         $setting->set_updatedcallback('theme_reset_all_caches');
-        $page->add($setting);
+        $fields[] = $setting;
 
         $setting = new admin_setting_configcheckbox('theme_apoa/slidedelete' . $x, get_string('slidedelete', 'theme_apoa'),
                 get_string('slidedelete_desc', 'theme_apoa'), 0);
-        $page->add($setting);
+        $fields[] = $setting;
 
-        
+        // Each slide's fields sit in a collapsible block whose summary shows the start of the slide's text.
+        $preview = shorten_text(trim(preg_replace('/\s+/u', ' ',
+                html_entity_decode(strip_tags((string) get_config('theme_apoa', 'slide' . $x)), ENT_QUOTES, 'UTF-8'))), 80);
+        $page->add(new \theme_apoa\admin\setting_slidegroup('slidegroupstart' . $x, true, $slidename, $preview, $fields));
+        foreach ($fields as $setting) {
+            $page->add($setting);
+        }
+        $page->add(new \theme_apoa\admin\setting_slidegroup('slidegroupend' . $x, false));
     }
 
     // Must be added last: it tidies up the slides after all the settings above are saved.
